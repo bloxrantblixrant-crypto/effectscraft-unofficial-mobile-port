@@ -92,7 +92,7 @@ jobs:
           fi
           rm -rf decompiled
           mkdir -p decompiled
-          jadx -d decompiled --no-res "${DEX[@]}"
+          jadx -d decompiled --no-res "${DEX[@]}" || echo "jadx finished with errors; using the sources it produced"
           echo "Decompiled source files: $(find decompiled -type f | wc -l)"
 
       - name: Collect the native-input and web files
