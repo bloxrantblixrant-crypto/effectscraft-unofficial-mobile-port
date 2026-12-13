@@ -11,8 +11,8 @@
     open: false,
     x: 0,
     y: 0,
-    sensitivity: 1.6,
-    scale: 1.15,
+    sensitivity: 1.0,
+    scale: 1.0,
     grab: false,
     held: 0,
     fullPad: false,
@@ -195,7 +195,7 @@
     if (state.grab === on) return;
     state.grab = on;
     els.grab.classList.toggle('active', on);
-    els.grab.textContent = on ? 'Hold' : 'Grab';
+    els.grab.textContent = 'Grab';
     if (on) {
       pressButton(1);
       els.status.textContent = 'GRAB';
@@ -390,15 +390,15 @@
 
   function savePrefs() {
     try {
-      localStorage.setItem('ec_mouse_sensitivity', String(state.sensitivity));
-      localStorage.setItem('ec_mouse_scale', String(state.scale));
+      localStorage.setItem('ec_mouse_speed_v2', String(state.sensitivity));
+      localStorage.setItem('ec_mouse_scale_v2', String(state.scale));
     } catch (_) {}
   }
 
   function loadPrefs() {
     try {
-      var speed = parseFloat(localStorage.getItem('ec_mouse_sensitivity'));
-      var size = parseFloat(localStorage.getItem('ec_mouse_scale'));
+      var speed = parseFloat(localStorage.getItem('ec_mouse_speed_v2'));
+      var size = parseFloat(localStorage.getItem('ec_mouse_scale_v2'));
       if (isFinite(speed)) state.sensitivity = clamp(speed, 0.3, 4);
       if (isFinite(size)) state.scale = clamp(size, 0.6, 2.2);
     } catch (_) {}
@@ -416,13 +416,13 @@
       '</svg>',
       '</button>',
       '<div id="ec-mouse-cursor" aria-hidden="true">',
-      '<svg viewBox="0 0 24 28">',
-      '<path d="M2 1 L21 12 L13.2 13.6 L17.8 22.2 L14.2 23.8 L9.7 15.2 L2 22 Z"></path>',
+      '<svg viewBox="0 0 24 24">',
+      '<path d="M1 1 L1 19.5 L5.8 15.2 L9.4 22.5 L12.2 21.1 L8.7 14 L15.2 14 Z"></path>',
       '</svg>',
       '</div>',
       '<div id="ec-mouse-panel" role="dialog" aria-label="Virtual mouse and touchpad">',
       '<div id="ec-mouse-header">',
-      '<span class="ec-mouse-title"><span class="ec-mouse-dot"></span>Mouse</span>',
+      '<span class="ec-mouse-title">::: MOUSE</span>',
       '<div class="ec-mouse-head-actions">',
       '<button id="ec-mouse-full" type="button" aria-label="Full-screen touchpad">FullPad</button>',
       '<button id="ec-mouse-ctr" type="button" aria-label="Center cursor">Ctr</button>',
@@ -430,8 +430,8 @@
       '</div>',
       '</div>',
       '<div id="ec-mouse-surface">',
-      '<div class="ec-mouse-hint">Drag to move &middot; Tap to click<br>',
-      '2-finger tap right-click &middot; 2-finger drag scroll</div>',
+      '<div class="ec-mouse-hint">Touchpad<br>',
+      'Tap=LMB &middot; 2xTap&amp;Drag=Grab<br>2F Tap=RMB &middot; 2F Drag=Scroll</div>',
       '</div>',
       '<div id="ec-mouse-readout"><span id="ec-mouse-pos">0, 0</span>',
       '<span id="ec-mouse-status">READY</span></div>',
