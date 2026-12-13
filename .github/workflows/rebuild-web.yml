@@ -26,6 +26,18 @@ jobs:
           ref: main
           path: app-repo
 
+      - name: Remove stale duplicate module files
+        working-directory: source
+        run: |
+          set -euo pipefail
+          find crates apps -type f -name '*.rs' -not -path '*/target/*' | while IFS= read -r f; do
+            dir="${f%.rs}"
+            if [ -f "$dir/mod.rs" ]; then
+              echo "removing stale $f (using $dir/mod.rs)"
+              rm "$f"
+            fi
+          done
+
       - name: Install the wasm toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
