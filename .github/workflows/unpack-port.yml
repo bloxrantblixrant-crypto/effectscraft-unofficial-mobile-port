@@ -1,0 +1,144 @@
+name: Unpack EffectCraft Pocket APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/unpack-port.yml
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the v0.26.0 Pocket APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 \
+            -o effectcraft-pocket-v0.26.0.apk \
+            "https://github.com/duplexspy/effectscraft-unofficial-mobile-port/releases/download/v0.26.0-pocket/effectcraft-pocket-v0.26.0.apk"
+          ls -lh effectcraft-pocket-v0.26.0.apk
+
+      - name: Unpack the APK
+        run: |
+          set -euo pipefail
+          rm -rf unpacked
+          mkdir -p unpacked
+          unzip -q effectcraft-pocket-v0.26.0.apk -d unpacked
+          echo "Top-level APK contents:"
+          find unpacked -maxdepth 2 -type f -printf '%s\t%p\n' | sort -k2 | head -200
+
+      - name: Record the APK inventory
+        run: |
+          set -euo pipefail
+          {
+            echo "# EffectCraft Pocket v0.26.0 APK inventory"
+            echo
+            echo "## APK"
+            ls -lh effectcraft-pocket-v0.26.0.apk
+            echo
+            echo "## assets/web"
+            if [ -d unpacked/assets/web ]; then
+              find unpacked/assets/web -maxdepth 3 -type f -printf '%s\t%p\n' | sort -k2
+            fi
+            echo
+            echo "## native libraries"
+            if [ -d unpacked/lib ]; then
+              find unpacked/lib -maxdepth 3 -type f -printf '%s\t%p\n' | sort -k2
+            fi
+            echo
+            echo "## dex files"
+            find unpacked -maxdepth 1 -name 'classes*.dex' -printf '%s\t%p\n' | sort -k2
+          } > apk-inventory.txt
+          cat apk-inventory.txt
+
+      - name: Install jadx
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y jq unzip curl
+          if ! command -v jadx >/dev/null 2>&1; then
+            JADX_TAG="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r .tag_name)"
+            JADX_VER="${JADX_TAG#v}"
+            curl -fL -o jadx.zip "https://github.com/skylot/jadx/releases/download/${JADX_TAG}/jadx-${JADX_VER}.zip"
+            rm -rf jadx
+            unzip -q jadx.zip -d jadx
+            chmod +x jadx/bin/jadx
+            echo "$PWD/jadx/bin" >> "$GITHUB_PATH"
+          fi
+          jadx --version
+
+      - name: Decompile the dex files
+        run: |
+          set -euo pipefail
+          mapfile -t DEX < <(find unpacked -maxdepth 1 -name 'classes*.dex' | sort)
+          if [ "${#DEX[@]}" -eq 0 ]; then
+            echo "No classes*.dex files found" >&2
+            exit 1
+          fi
+          rm -rf decompiled
+          mkdir -p decompiled
+          jadx -d decompiled --no-res "${DEX[@]}"
+          echo "Decompiled source files: $(find decompiled -type f | wc -l)"
+
+      - name: Collect the native-input and web files
+        run: |
+          set -euo pipefail
+          rm -rf apk-extracted
+          mkdir -p apk-extracted
+          grep -RilE 'VirtualMouse|KeyboardOp|AConfiguration_getDensity|ALooper_pollOnce|AInputQueue|AMotionEvent|AKeyEvent' decompiled \
+            > relevant.txt || true
+          echo "Relevant decompiled files:"
+          cat relevant.txt
+          head -30 relevant.txt | while IFS= read -r f; do
+            dest="apk-extracted/${f#decompiled/}"
+            mkdir -p "$(dirname "$dest")"
+            cp "$f" "$dest"
+          done
+          if [ -d unpacked/assets/web ]; then
+            find unpacked/assets/web -maxdepth 3 -type f \
+              \( -name '*.js' -o -name '*.html' -o -name '*.css' -o -name '*.json' -o -name '*.webmanifest' \) \
+              -print0 | while IFS= read -r -d '' f; do
+                dest="apk-extracted/${f#unpacked/}"
+                mkdir -p "$(dirname "$dest")"
+                cp "$f" "$dest"
+              done
+          fi
+          cp relevant.txt apk-extracted/relevant.txt
+          echo "Extracted files:"
+          find apk-extracted -type f -printf '%s\t%p\n' | sort -k2
+
+      - name: Upload the unpacked APK files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: effectcraft-pocket-v0.26.0-apk
+          path: |
+            apk-inventory.txt
+            apk-extracted
+            relevant.txt
+            unpacked/lib
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Commit the extracted files to a branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c apk-unpacked-v0.26.0
+          git add apk-inventory.txt apk-extracted relevant.txt
+          if git diff --cached --quiet; then
+            echo "No extracted files to commit"
+            exit 0
+          fi
+          git commit -m "Add unpacked EffectCraft Pocket v0.26.0 APK files"
+          git push --force origin HEAD:apk-unpacked-v0.26.0
