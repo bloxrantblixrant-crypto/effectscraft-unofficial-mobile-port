@@ -72,8 +72,11 @@ jobs:
             rm -rf jadx
             unzip -q jadx.zip -d jadx
             chmod +x jadx/bin/jadx
+            export PATH="$PWD/jadx/bin:$PATH"
             echo "$PWD/jadx/bin" >> "$GITHUB_PATH"
+            find jadx -maxdepth 2 -type f -name 'jadx*' -printf '%p\n' | head -10
           fi
+          export PATH="$PWD/jadx/bin:$PATH"
           jadx --version
 
       - name: Decompile the dex files
