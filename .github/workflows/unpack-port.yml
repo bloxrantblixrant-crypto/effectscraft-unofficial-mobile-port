@@ -66,9 +66,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y jq unzip curl
           if ! command -v jadx >/dev/null 2>&1; then
-            JADX_TAG="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r .tag_name)"
-            JADX_VER="${JADX_TAG#v}"
-            curl -fL -o jadx.zip "https://github.com/skylot/jadx/releases/download/${JADX_TAG}/jadx-${JADX_VER}.zip"
+            sudo apt-get install -y jadx || true
+          fi
+          if ! command -v jadx >/dev/null 2>&1; then
+            JADX_VER="1.5.7"
+            curl -fL --retry 3 --retry-delay 2 -o jadx.zip \
+              "https://github.com/skylot/jadx/releases/download/v${JADX_VER}/jadx-${JADX_VER}.zip"
             rm -rf jadx
             unzip -q jadx.zip -d jadx
             chmod +x jadx/bin/jadx
