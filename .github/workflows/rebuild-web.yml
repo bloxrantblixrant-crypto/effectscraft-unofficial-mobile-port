@@ -30,10 +30,10 @@ jobs:
         working-directory: source
         run: |
           set -euo pipefail
-          find crates apps -type f -name '*.rs' -not -path '*/target/*' | while IFS= read -r f; do
-            dir="${f%.rs}"
-            if [ -f "$dir/mod.rs" ]; then
-              echo "removing stale $f (using $dir/mod.rs)"
+          find crates apps -type f -name 'mod.rs' -not -path '*/target/*' | while IFS= read -r f; do
+            dir="${f%/mod.rs}"
+            if [ -f "$dir.rs" ]; then
+              echo "removing stale $f (using $dir.rs)"
               rm "$f"
             fi
           done
