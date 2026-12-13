@@ -1,0 +1,15 @@
+# EffectCraft Pocket v0.26.0 APK inventory
+
+## APK
+-rw-r--r-- 1 runner runner 130M Dec 13 22:13 effectcraft-pocket-v0.26.0.apk
+
+## assets/web
+
+## native libraries
+828256	unpacked/lib/arm64-v8a/libboa_engine.so
+122980720	unpacked/lib/arm64-v8a/libeffectcraft_android.so
+22160	unpacked/lib/arm64-v8a/libeffectcraft_mod.so
+
+## dex files
+5745108	unpacked/classes.dex
+74684	unpacked/classes2.dex
