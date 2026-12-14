@@ -25,6 +25,8 @@
   var els = null;
   var raf = 0;
   var statusTimer = 0;
+  var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   var pointers = new Map();
   var twoFinger = false;
@@ -164,9 +166,12 @@
   var controlMoveTimer = 0;
 
   function moveControl() {
+    // Hover requests are the heaviest part of the control channel: on iOS the click itself carries
+    // the coordinates, so skip them and keep dragging the local cursor smooth.
+    if (isIOS) return;
     if (!(window.effectcraft && typeof window.effectcraft.request === 'function')) return;
     var now = performance.now();
-    if (now - lastControlMove < 40) {
+    if (now - lastControlMove < 80) {
       if (!controlMoveTimer) {
         controlMoveTimer = setTimeout(function () {
           controlMoveTimer = 0;

@@ -78,6 +78,20 @@
   <div id="loading"><img src="favicon.svg" alt=""><div id="status">Loading EffectCraft…</div></div>
   <script type="module">
     import init, * as ec from "./effectcraft_web.js";
+
+    // iOS: keep one frame worker and render workers on the CPU. Two GPU workers plus the page's
+    // own WebGPU device were the main source of memory pressure and crashes on phones.
+    const ecParams = new URLSearchParams(location.search);
+    const ecIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ecIOS) {
+      if (!ecParams.has("frameworkers")) ecParams.set("frameworkers", "1");
+      if (!ecParams.has("nogpuworkers")) ecParams.set("nogpuworkers", "");
+      const q = ecParams.toString();
+      const next = location.pathname + (q ? "?" + q : "") + location.hash;
+      try { history.replaceState(null, "", next); } catch (_) {}
+    }
+
     const t0 = performance.now();
     window.effectcraftLoad = {};
     // The agent / test API: the desktop control channel as promises (docs/web.md).
