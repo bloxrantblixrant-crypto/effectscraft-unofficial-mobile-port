@@ -107,13 +107,25 @@
     return origInputClick.call(this);
   };
 
-  // 3. Global download hook: Intercepts all render exports / downloads and routes to mobile Downloads directory
+  // 3. Global download hook: prompt before render downloads, and route them to mobile Downloads.
   const origAnchorClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function() {
     if (this.hasAttribute('download') && this.href) {
       const filename = this.getAttribute('download') || 'effectcraft_export';
+      const isRender = /\.(mp4|m4v|mov|webm|mkv|avi|zip)$/i.test(filename);
+      if (!isRender) {
+        // Project saves and other files keep their normal browser download.
+        return origAnchorClick.call(this);
+      }
+      if (!window.confirm('Do you wanna download this video?')) {
+        return;
+      }
       const href = this.href;
       if (href.startsWith('blob:') || href.startsWith('data:')) {
+        if (!window.AndroidBridge || !window.AndroidBridge.saveToDownloads) {
+          // On the web, let the browser download the blob normally.
+          return origAnchorClick.call(this);
+        }
         fetch(href)
           .then(r => r.blob())
           .then(blob => {

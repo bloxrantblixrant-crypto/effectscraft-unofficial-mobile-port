@@ -2,10 +2,12 @@
 
 #ec-mouse-toggle {
   position: fixed;
-  right: 18px;
-  bottom: 84px;
-  width: 54px;
-  height: 54px;
+  left: calc(168px + env(safe-area-inset-left, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: auto;
+  bottom: auto;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: 50%;
   background: #10b981;
@@ -75,13 +77,13 @@
 
 #ec-mouse-panel {
   position: fixed;
-  right: 12px;
+  right: calc(12px + env(safe-area-inset-right, 0px));
   top: 50%;
   bottom: auto;
   margin-top: -110px;
   width: 250px;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 32px);
+  max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow: auto;
   box-sizing: border-box;
   display: none;
@@ -127,7 +129,7 @@
 
 #ec-mouse-exit-full {
   position: fixed;
-  top: 22px;
+  top: calc(22px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000003;
@@ -373,11 +375,11 @@
   #ec-mouse-panel {
     top: 50%;
     bottom: auto;
-    margin-top: -112px;
-    max-height: calc(100vh - 24px);
+    margin-top: -104px;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 
   #ec-mouse-surface {
-    height: 105px;
+    height: 100px;
   }
 }

@@ -31,6 +31,7 @@
   var twoMoved = false;
   var lastScrollY = null;
   var headerDrag = null;
+  var toggleDrag = null;
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -150,7 +151,41 @@
     } catch (_) {}
   }
 
+  function sendControl(method, params) {
+    if (!(window.effectcraft && typeof window.effectcraft.request === 'function')) return null;
+    try {
+      return window.effectcraft.request(method, params);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  var lastControlMove = 0;
+  var controlMoveTimer = 0;
+
+  function moveControl() {
+    if (!(window.effectcraft && typeof window.effectcraft.request === 'function')) return;
+    var now = performance.now();
+    if (now - lastControlMove < 40) {
+      if (!controlMoveTimer) {
+        controlMoveTimer = setTimeout(function () {
+          controlMoveTimer = 0;
+          moveControl();
+        }, 40);
+      }
+      return;
+    }
+    lastControlMove = now;
+    var p = sendControl('ui.move', { x: state.x, y: state.y });
+    if (p && p.catch) p.catch(function () {});
+  }
+
   function fireWheel(deltaY) {
+    var p = sendControl('ui.scroll', { x: state.x, y: state.y, dy: deltaY, unit: 'line', source: 'wheel' });
+    if (p) {
+      if (p.catch) p.catch(function () {});
+      return;
+    }
     var target = getCanvas();
     if (!target) return;
     try {
@@ -175,10 +210,11 @@
     state.x = clamp(state.x + dx * state.sensitivity, margin, Math.max(margin, window.innerWidth - margin));
     state.y = clamp(state.y + dy * state.sensitivity, margin, Math.max(margin, window.innerHeight - margin));
     renderCursor();
+    moveControl();
     if (state.held) firePointer('pointermove', -1, state.held);
   }
 
-  function clickAt(button) {
+  function clickSynthetic(button) {
     var mask = button === 0 ? 1 : button === 2 ? 2 : 4;
     if (state.held & mask) {
       releaseButton(mask);
@@ -189,6 +225,32 @@
       releaseButton(mask);
     }, 28);
     setStatus(button === 0 ? 'LMB' : button === 2 ? 'RMB' : 'MMB');
+  }
+
+  function clickAt(button) {
+    var mask = button === 0 ? 1 : button === 2 ? 2 : 4;
+    if (state.held & mask) {
+      releaseButton(mask);
+      return;
+    }
+    var name = button === 2 ? 'right' : button === 1 ? 'middle' : 'left';
+    var p = sendControl('ui.click', { x: state.x, y: state.y, button: name, count: 1 });
+    if (p) {
+      if (p.catch) p.catch(function () {
+        state.held &= ~mask;
+        refreshCursorAccent();
+        clickSynthetic(button);
+      });
+      state.held |= mask;
+      refreshCursorAccent();
+      setTimeout(function () {
+        state.held &= ~mask;
+        refreshCursorAccent();
+      }, 90);
+      setStatus(button === 0 ? 'LMB' : button === 2 ? 'RMB' : 'MMB');
+      return;
+    }
+    clickSynthetic(button);
   }
 
   function setGrab(on) {
@@ -492,9 +554,46 @@
     refreshCursorAccent();
     renderCursor();
 
-    els.toggle.addEventListener('click', function (e) {
+    els.toggle.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
-      setOpen(!state.open);
+      var rect = els.toggle.getBoundingClientRect();
+      toggleDrag = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        left: rect.left,
+        top: rect.top,
+        moved: false
+      };
+      try {
+        els.toggle.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    });
+
+    els.toggle.addEventListener('pointermove', function (e) {
+      if (!toggleDrag || toggleDrag.id !== e.pointerId) return;
+      e.preventDefault();
+      var dx = e.clientX - toggleDrag.startX;
+      var dy = e.clientY - toggleDrag.startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        toggleDrag.moved = true;
+        els.toggle.style.left = clamp(toggleDrag.left + dx, 4, Math.max(4, window.innerWidth - 48)) + 'px';
+        els.toggle.style.top = clamp(toggleDrag.top + dy, 4, Math.max(4, window.innerHeight - 48)) + 'px';
+        els.toggle.style.right = 'auto';
+        els.toggle.style.bottom = 'auto';
+      }
+    });
+
+    els.toggle.addEventListener('pointerup', function (e) {
+      if (!toggleDrag) return;
+      var moved = toggleDrag.moved;
+      toggleDrag = null;
+      if (!moved) setOpen(!state.open);
+    });
+
+    els.toggle.addEventListener('pointercancel', function () {
+      toggleDrag = null;
     });
 
     els.close.addEventListener('click', function (e) {
