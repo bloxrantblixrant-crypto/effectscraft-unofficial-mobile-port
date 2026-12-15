@@ -111,7 +111,6 @@
       raf = 0;
       els.cursor.style.transform =
         'translate3d(' + state.x + 'px, ' + state.y + 'px, 0) scale(' + state.scale + ')';
-      els.pos.textContent = Math.round(state.x) + ', ' + Math.round(state.y);
     });
   }
 
@@ -407,7 +406,7 @@
       } else if (wasTwo) {
         if (!twoMoved && duration < 400) clickAt(2);
         els.status.textContent = 'READY';
-      } else if (p.moved < 8 && duration < 350) {
+      } else if (p.moved < 12 && duration < 400) {
         clickAt(0);
         state.lastTapUp = performance.now();
       } else {

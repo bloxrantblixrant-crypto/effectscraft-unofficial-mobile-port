@@ -921,3 +921,23 @@
   .ec-kb-key { min-height: 18px; font-size: 10px; }
   .ec-kb-header { padding-bottom: 2px; margin-bottom: 2px; }
 }
+
+
+/* iOS: flat, instant overlays are much cheaper to paint than shadows and animations. */
+.ec-ios #ec-keyboard-container,
+.ec-ios #ec-floating-kb-btn,
+.ec-ios #ec-floating-dpi-btn,
+.ec-ios #ec-floating-ext-btn,
+.ec-ios #ec-kb-tool-btn,
+.ec-ios .ec-kb-key {
+  transition: none;
+}
+
+.ec-ios .ec-kb-key {
+  box-shadow: none;
+}
+
+.ec-ios .ec-kb-key:active,
+.ec-ios .ec-kb-key.ec-kb-pressed {
+  transform: none;
+}

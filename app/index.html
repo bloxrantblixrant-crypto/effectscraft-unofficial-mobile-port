@@ -85,8 +85,11 @@
     const ecIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
       || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (ecIOS) {
+      document.documentElement.classList.add("ec-ios");
       if (!ecParams.has("frameworkers")) ecParams.set("frameworkers", "1");
       if (!ecParams.has("nogpuworkers")) ecParams.set("nogpuworkers", "");
+      // WebGL2 avoids the iOS WebGPU device-loss crashes; `?cpu` still overrides it.
+      if (!ecParams.has("webgl") && !ecParams.has("cpu")) ecParams.set("webgl", "");
       const q = ecParams.toString();
       const next = location.pathname + (q ? "?" + q : "") + location.hash;
       try { history.replaceState(null, "", next); } catch (_) {}

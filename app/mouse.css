@@ -54,6 +54,7 @@
   opacity: 0;
   pointer-events: none;
   transform-origin: 0 0;
+  will-change: transform;
   transition: opacity 0.12s ease;
 }
 
@@ -80,7 +81,7 @@
   top: 50%;
   bottom: auto;
   margin-top: -110px;
-  width: 250px;
+  width: 270px;
   max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow: auto;
@@ -90,6 +91,7 @@
   gap: 6px;
   padding: 8px;
   z-index: 1000001;
+  contain: layout style paint;
   border: 1px solid #383a42;
   border-radius: 12px;
   background: #16171b;
@@ -270,10 +272,11 @@
 
 #ec-mouse-surface {
   position: relative;
-  height: 122px;
+  height: 140px;
   flex: none;
   border: 1px solid #3a3d47;
   border-radius: 9px;
+  contain: layout style paint;
   background:
     radial-gradient(circle at 50% 50%, rgb(45 140 235 / 0.12), transparent 70%),
     linear-gradient(160deg, #22242b, #17181d);
@@ -379,4 +382,19 @@
   #ec-mouse-surface {
     height: 100px;
   }
+}
+
+
+.ec-ios #ec-mouse-toggle,
+.ec-ios #ec-mouse-panel,
+.ec-ios #ec-mouse-pad-actions button {
+  transition: none;
+}
+
+.ec-ios #ec-mouse-cursor {
+  transition: none;
+}
+
+.ec-ios #ec-mouse-toggle:active {
+  transform: none;
 }
